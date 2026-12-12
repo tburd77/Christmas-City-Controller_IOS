@@ -1,204 +1,155 @@
 //
-//  SelectableObject.swift
-//  Christmas Light Controller
+//  LED_Parameters.swift
+//  Christmas City Controller
 //
 //  Created by Terry Burdett on 12/13/25.
+//  Screen built in code (the storyboard was lost); same controls and behavior.
 //
 
-
 import UIKit
-
-
 
 class LED_Parameters: UIViewController {
 
     // MARK: - UI
 
-    @IBOutlet weak var previewView: UIView!
-    @IBAction func redSlider(_ sender: Any) {
-    }
-    @IBAction func greenSlider(_ sender: Any) {
-    }
-    @IBAction func blueSlider(_ sender: Any) {
-    }
-    
-    @IBOutlet weak var house_Outlet: UISegmentedControl!
-    @IBAction func house_Action(_ sender: Any) {
-       // house = house_Outlet.selectedSegmentIndex
-        if ledsInfo_Array[led_Selected].house != house_Outlet.selectedSegmentIndex {
-            update_Outlet.isEnabled = true
-        }else {
-            update_Outlet.isEnabled = false
-        }
-
-    }
-   
-    @IBOutlet weak var blueSlider_Outlet: UISlider!
-    @IBOutlet weak var greenSlider_Outlet: UISlider!
-    @IBOutlet weak var redSlider_Outlet: UISlider!
-  
-    @IBOutlet weak var update_Outlet: UIButton!
-    @IBAction func upDate(_ sender: Any) {
-        ledsInfo_Array[led_Selected].house = UInt8(house_Outlet.selectedSegmentIndex)
-        /*ledsInfo_Array[led_Selected].baseBrightness = UInt8(100)
-        ledsInfo_Array[led_Selected].interval = UInt32(100)
-        ledsInfo_Array[led_Selected].candleRed = Int32(100)
-        ledsInfo_Array[led_Selected].candleGreen = Int32(100)
-        ledsInfo_Array[led_Selected].lastUpdate = UInt32(100)*/
-        update_Outlet.isEnabled = false
-        setupUI()
-        updateArray()
-        
-    }
-    
-    // MARK: - Data
-  
-  //  var house = 0
-  
+    private let previewView = UIView()
+    private let house_Outlet = UISegmentedControl(items: ["Background", "House"])
+    private let redSlider_Outlet = UISlider()
+    private let greenSlider_Outlet = UISlider()
+    private let blueSlider_Outlet = UISlider()
+    private let update_Outlet = UIButton(type: .system)
 
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
         if ledsInfo_Array[led_Selected].house == 0 {
-            title = ("LED  \(led_Selected + 1) Background")// selectedDeviceID//"RGB Controller"
+            title = "LED  \(led_Selected + 1) Background"
         } else {
-            title = ("LED  \(led_Selected + 1) House")
+            title = "LED  \(led_Selected + 1) House"
         }
         view.backgroundColor = .systemBackground
+        buildUI()
         update_Outlet.isEnabled = false
-        //setupUI()
+        setupUI()
         updatePreview()
     }
-    
-    override func viewWillAppear(_ animated: Bool) {
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
         setupUI()
+        updatePreview()
     }
-    
+
+    // MARK: - Actions
+
+    @objc private func house_Action() {
+        // Switching a House LED to Background: start from the default background colour
+        if house_Outlet.selectedSegmentIndex == 0 && ledsInfo_Array[led_Selected].house == 1 {
+            redSlider_Outlet.value = Float(BackgroundDefault.ledRed)
+            greenSlider_Outlet.value = Float(BackgroundDefault.ledGreen)
+            blueSlider_Outlet.value = Float(BackgroundDefault.ledBlue)
+            updatePreview()
+        }
+        updateSliderState()
+        refreshUpdateButton()
+    }
+
+    /// Sliders set the colour of a Background LED; House LEDs use the candle flicker.
+    private func updateSliderState() {
+        let isBackground = house_Outlet.selectedSegmentIndex == 0
+        [redSlider_Outlet, greenSlider_Outlet, blueSlider_Outlet].forEach { $0.isEnabled = isBackground }
+    }
+
+    private func refreshUpdateButton() {
+        let led = ledsInfo_Array[led_Selected]
+        let houseChanged = Int(led.house) != house_Outlet.selectedSegmentIndex
+        let colorChanged = house_Outlet.selectedSegmentIndex == 0 &&
+            (Int32(redSlider_Outlet.value.rounded()) != led.candleRed ||
+             Int32(greenSlider_Outlet.value.rounded()) != led.candleGreen ||
+             UInt32(blueSlider_Outlet.value.rounded()) != led.candleBlue)
+        update_Outlet.isEnabled = houseChanged || colorChanged
+    }
+
+    @objc private func upDate() {
+        ledsInfo_Array[led_Selected].house = UInt8(house_Outlet.selectedSegmentIndex)
+        if house_Outlet.selectedSegmentIndex == 0 {      // Background: save slider colour
+            ledsInfo_Array[led_Selected].candleRed   = Int32(redSlider_Outlet.value.rounded())
+            ledsInfo_Array[led_Selected].candleGreen = Int32(greenSlider_Outlet.value.rounded())
+            ledsInfo_Array[led_Selected].candleBlue  = UInt32(blueSlider_Outlet.value.rounded())
+        }
+        title = house_Outlet.selectedSegmentIndex == 0
+            ? "LED  \(led_Selected + 1) Background"
+            : "LED  \(led_Selected + 1) House"
+        update_Outlet.isEnabled = false
+        setupUI()
+        updateArray()
+    }
+
     func updateArray() {
-        
-        
         NotificationCenter.default.post(name: Notification.Name(rawValue: "upDateESPArray"), object: nil)
     }
-    
+
     @objc private func sliderChanged() {
         updatePreview()
-    
+        refreshUpdateButton()
     }
 
     private func updatePreview() {
-        previewView.backgroundColor = currentColor
-    }
-
-    private var currentColor: UIColor {
-        UIColor(
-            red: CGFloat(redSlider_Outlet.value),// / 255),
-            green: CGFloat(greenSlider_Outlet.value),// / 255),
-            blue: CGFloat(blueSlider_Outlet.value),// / 255),
+        previewView.backgroundColor = UIColor(
+            red: CGFloat(redSlider_Outlet.value) / 255,
+            green: CGFloat(greenSlider_Outlet.value) / 255,
+            blue: CGFloat(blueSlider_Outlet.value) / 255,
             alpha: 1
         )
     }
-
-    private func sendColorIfReady() {
-   
-
-            let r = Int(redSlider_Outlet.value)
-            let g = Int(greenSlider_Outlet.value)
-            let b = Int(blueSlider_Outlet.value)
-            
-            var command = ""
-          /*  if selectedRow == 0 {
-                command = "\(channelSelected) RGB \(r) \(g) \(b)\n"
-            }else {
-              //  if selectedRow == 0 {
-               //     command = "\(channelSelected) STEADY \(r) \(g) \(b)\n"
-               // }else {
-                command = String(channelSelected) + " " + objects[selectedRow]
-               // }
-            }*/
-            bleSendText = command
-       //     NotificationCenter.default.post(name: Notification.Name(rawValue: "setColor"), object: nil)
-  
-    }
-
-
-
-    
 }
 
 private extension LED_Parameters {
 
-    func setupUI() {
-
+    func buildUI() {
         previewView.layer.cornerRadius = 12
         previewView.layer.borderWidth = 1
         previewView.layer.borderColor = UIColor.secondaryLabel.cgColor
+        previewView.heightAnchor.constraint(equalToConstant: 120).isActive = true
+
+        house_Outlet.addTarget(self, action: #selector(house_Action), for: .valueChanged)
 
         [redSlider_Outlet, greenSlider_Outlet, blueSlider_Outlet].forEach {
             $0.minimumValue = 0
             $0.maximumValue = 255
             $0.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
         }
-        
-        redSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleRed)
-        greenSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleGreen)
-        blueSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleBlue)
-       // if ledsInfo_Array[led_Selected].house == 1 {
-           // redSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleRed)
-           // greenSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleGreen)
-         //   blueSlider_Outlet.value = 0//Float(ledsInfo_Array[led_Selected].candleBlue)
-      //  }else {
-           // redSlider_Outlet.value = 211
-          //  greenSlider_Outlet.value = 211
-        //    blueSlider_Outlet.value = 211
-       // }
-        
-       // blueSlider_Outlet.value = 255
-
         redSlider_Outlet.tintColor = .systemRed
         greenSlider_Outlet.tintColor = .systemGreen
         blueSlider_Outlet.tintColor = .systemBlue
-        
-        house_Outlet.selectedSegmentIndex = Int(ledsInfo_Array[led_Selected].house)
-        
+
+        update_Outlet.setTitle("Update", for: .normal)
+        update_Outlet.titleLabel?.font = .systemFont(ofSize: 22, weight: .semibold)
+        update_Outlet.addTarget(self, action: #selector(upDate), for: .touchUpInside)
+
+        let stack = UIStackView(arrangedSubviews: [
+            previewView, house_Outlet,
+            redSlider_Outlet, greenSlider_Outlet, blueSlider_Outlet,
+            update_Outlet
+        ])
+        stack.axis = .vertical
+        stack.spacing = 24
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
+            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24)
+        ])
     }
 
+    func setupUI() {
+        redSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleRed)
+        greenSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleGreen)
+        blueSlider_Outlet.value = Float(ledsInfo_Array[led_Selected].candleBlue)
+        house_Outlet.selectedSegmentIndex = ledsInfo_Array[led_Selected].house == 1 ? 1 : 0
+        updateSliderState()
+    }
 }
-
-/*extension LED_Parameters: UITableViewDelegate, UITableViewDataSource {
-
-    func tableView(_ tableView: UITableView,
-                   numberOfRowsInSection section: Int) -> Int {
-
-        ledsInfo_Array.count
-    }
-
-    func tableView(_ tableView: UITableView,
-                   cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-      let row = indexPath.row
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
-        var str = ""
-        if ledsInfo_Array[row].house == 1 {
-            str = "\(row) House"
-        }else {
-            str = "\(row) Background"
-        }
-        
-        cell.textLabel?.text = str
-
-        return cell
-    }
-
-    func tableView(_ tableView: UITableView,
-                   didSelectRowAt indexPath: IndexPath) {
-
-        
-        selectedRow = indexPath.row
-        selectedIndexPath = indexPath
-        
-        tableView.reloadData()
-        
-       // sendColorIfReady()
-    }
-}*/

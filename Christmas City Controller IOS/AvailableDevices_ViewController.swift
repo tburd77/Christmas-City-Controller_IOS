@@ -16,7 +16,7 @@ var textRxChar: CBCharacteristic?   // iOS → ESP32 (text)
 
 class AvailableDevices_ViewController: UIViewController {
 
-    @IBOutlet weak var tableView: UITableView!
+    let tableView = UITableView(frame: .zero, style: .insetGrouped)
 
    // @IBAction func rescanForBLEDevices(_ sender: Any) {
       //  reScan()
@@ -46,6 +46,15 @@ class AvailableDevices_ViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
         notificationCenter.addObserver(self, selector: #selector(setColor), name: Notification.Name(rawValue: "setColor"), object: nil)
         
         tableView.dataSource = self
@@ -185,10 +194,7 @@ class AvailableDevices_ViewController: UIViewController {
         print("Decoded \(ledsInfoArray.count) LedsInfo structs") // ✅ 50
         
         
-        let vc = storyboard?.instantiateViewController(
-            withIdentifier: "SelectLED"
-        )
-        navigationController?.pushViewController(vc!, animated: true)
+        navigationController?.pushViewController(LEDS_TableViewController(), animated: true)
     }
 
     func makeLedData() {
@@ -381,6 +387,24 @@ extension AvailableDevices_ViewController: CBCentralManagerDelegate {
             connected: false
         )
         tableView.reloadData()
+
+        // Forget the old connection so nothing is sent to a disconnected ESP32
+        textRxChar = nil
+        dataRxChar = nil
+        textTxChar = nil
+        dataTxChar = nil
+        connectedPeripheral = nil
+        expectedPacketCount = nil
+        receivedPackets.removeAll()
+
+        // Back to the device list and say why
+        navigationController?.popToRootViewController(animated: false)
+        let alert = UIAlertController(
+            title: "Disconnected",
+            message: "\(selectedDeviceID ?? "The ESP32") disconnected. Tap it in the list to reconnect.",
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 
     

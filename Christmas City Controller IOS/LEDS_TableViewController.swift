@@ -13,6 +13,12 @@ class LEDS_TableViewController: UITableViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        title = "LEDs"
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Cell")
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "Test All", style: .plain, target: self, action: #selector(openLEDTest)),
+            UIBarButtonItem(title: "All Gray", style: .plain, target: self, action: #selector(openBackgroundColor))
+        ]
 
         // Uncomment the following line to preserve selection between presentations
         // self.clearsSelectionOnViewWillAppear = false
@@ -56,10 +62,16 @@ class LEDS_TableViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         
         led_Selected = indexPath.row
-        let vc = storyboard?.instantiateViewController(
-            withIdentifier: "LED_Parameters"
-        )
-        navigationController?.pushViewController(vc!, animated: true)
+        navigationController?.pushViewController(LED_Parameters(), animated: true)
+    }
+
+    @objc func openLEDTest() {
+        navigationController?.pushViewController(LEDTest_ViewController(), animated: true)
+    }
+
+    /// Colour + dimming for all Background LEDs (also the default for new Background LEDs)
+    @objc func openBackgroundColor() {
+        navigationController?.pushViewController(BackgroundColor_ViewController(), animated: true)
     }
     
     override func tableView(
@@ -90,7 +102,7 @@ class LEDS_TableViewController: UITableViewController {
             title: "Stop"
         ) { [weak self] _, _, completion in
 
-          //  self?.sendText("stop")
+            self?.sendText("test stop")
           //  NotificationCenter.default.post(name: Notification.Name(rawValue: "testLED"), object: nil)
             completion(true)
         }

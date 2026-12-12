@@ -37,3 +37,37 @@ struct LedsInfo {
 let ledsInfoSize = MemoryLayout<LedsInfo>.size  // = 18
 var ledsInfo_Array = [LedsInfo]()
 var led_Selected = 0
+
+/// Default colour + dimming for Background LEDs, saved on this phone.
+/// Set on the Background Color screen (All Gray button).
+enum BackgroundDefault {
+    private static let store = UserDefaults.standard
+
+    static var red: Int {
+        get { store.object(forKey: "bgRed") as? Int ?? 211 }
+        set { store.set(newValue, forKey: "bgRed") }
+    }
+    static var green: Int {
+        get { store.object(forKey: "bgGreen") as? Int ?? 211 }
+        set { store.set(newValue, forKey: "bgGreen") }
+    }
+    static var blue: Int {
+        get { store.object(forKey: "bgBlue") as? Int ?? 211 }
+        set { store.set(newValue, forKey: "bgBlue") }
+    }
+    /// 1...100 %
+    static var dimPercent: Int {
+        get { store.object(forKey: "bgDim") as? Int ?? 10 }
+        set { store.set(newValue, forKey: "bgDim") }
+    }
+
+    /// A colour value after dimming, rounded
+    static func scale(_ value: Int, _ percent: Int) -> Int {
+        (value * percent + 50) / 100
+    }
+
+    /// Values sent to the ESP32 for a Background LED
+    static var ledRed: Int32   { Int32(scale(red, dimPercent)) }
+    static var ledGreen: Int32 { Int32(scale(green, dimPercent)) }
+    static var ledBlue: UInt32 { UInt32(scale(blue, dimPercent)) }
+}
